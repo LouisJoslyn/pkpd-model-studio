@@ -1,12 +1,5 @@
 # PK/PD Mechanistic Model Library
 
-![Dashboard demo: picking a model with #, running a live simulation, and getting back a rendered figure](docs/demo.gif)
-
-*Live run against the actual dashboard (not a mockup) -- typing `#tmdd` to pick
-a model, describing a dosing regimen in plain English, and getting back a
-real simulated figure plus a written interpretation from the agent, backed
-by the model library below.*
-
 A small, agent-friendly library of four mechanistic PK/PD models,
 transcribed byte-for-byte from the SimBiology models published in:
 
@@ -51,6 +44,20 @@ docstring in `models/*/model.py`.
   -superposition linearity.
 - Run `python validation/validate_case_study_1.py && python tests/test_models.py`
   any time to re-verify (see `skills/validate-pkpd-model/SKILL.md`).
+- **dose_finding**: validated against analytic PK identities in
+  `validation/validate_dose_finding.py` -- a Cmax target recovers
+  `target*V1` exactly (IV bolus, Cmax = Dose/V1 at t=0+), an AUC target
+  recovers `target*CL` to <2% (AUC(0-inf) = Dose/CL for linear
+  central-elimination kinetics), a TMDD duration-above-threshold target is
+  self-consistent, and an unreachable target raises a clean error rather
+  than returning a wrong answer.
+- **sensitivity** (LHS/PRCC): validated in
+  `validation/validate_sensitivity_analysis.py` against known structural
+  facts -- Cmax after an IV bolus is driven almost entirely by V1 (PRCC
+  approx -1.0, all other parameters non-significant), AUC(0-inf) is driven
+  almost entirely by CL, PRCC is stable across independent LHS replicates,
+  and the Benjamini-Hochberg FDR correction matches its textbook worked
+  example exactly.
 
 ## Quick start
 
@@ -75,6 +82,55 @@ See `skills/run-pkpd-model/SKILL.md` for the full CLI reference,
 repeat dosing, loading+maintenance), and `skills/parameter-variant/SKILL.md`
 for scenario/sensitivity comparisons.
 
+## Dose finding and global sensitivity analysis
+
+Beyond forward simulation, the library answers two questions a `simulate`
+call can't:
+
+**"What dose do I need?"** -- `core/dose_finding.py` solves the inverse
+problem (target outcome -> required dose) via bisection root-finding
+(`scipy.optimize.brentq`) rather than a manual search loop, chosen because
+duration-based targets have long flat plateaus that stall gradient
+methods. Supports Cmax, trough (value at t_end), AUC, and duration
+above/below a threshold as targets.
+
+```bash
+python run_model.py find-dose --model "2-compartment model" --route iv \
+    --species CentralConc --metric cmax --value 100 --t-end 28
+```
+
+**"Which parameter matters most?"** -- `core/sensitivity.py` implements
+global sensitivity analysis via Latin Hypercube Sampling + Partial Rank
+Correlation Coefficients (PRCC), following:
+
+> Marino S, Hogue IB, Ray CJ, Kirschner DE. "A methodology for performing
+> global uncertainty and sensitivity analysis in systems biology." *J
+> Theor Biol.* 2008;254(1):178-96.
+>
+> Renardy M, Joslyn LR, Millar JA, Kirschner DE. "To Sobol or not to
+> Sobol? The effects of sampling schemes in systems biology applications."
+> *Math Biosci.* 2021;337:108593.
+
+PRCC is the appropriate default here because these are ODE PK/PD models
+where parameter-output relationships are generally monotonic -- exactly
+PRCC's regime, and far cheaper than a variance-based method like Sobol
+indices. Every PRCC ships with a significance test (multiple-comparison
+corrected), a monotonicity sanity check against plain Spearman
+correlation, and an optional replicate-stability check (independent LHS
+re-runs), following the second paper's findings on when LHS/PRCC needs a
+second look.
+
+```bash
+python run_model.py sensitivity --model "2-compartment model" \
+    --range CL=2.5,10.0 --range CLd=5.0,20.0 --range V1=20.0,80.0 --range V2=20.0,80.0 \
+    --species CentralConc --metric cmax --dose-amount 1000 --route iv \
+    --n-samples 1000 --seed 42 --out figures/sensitivity_tornado.png
+```
+
+See `skills/dose-finding/SKILL.md` and `skills/sensitivity-analysis/SKILL.md`
+for the full reference, including all five dose-finding target metrics and
+cost-awareness guidance for larger sensitivity runs.
+
 ## Layout
 
 ```
@@ -83,9 +139,12 @@ pkpd_model_library/
   core/dosing.py            # Dose primitive + event-schedule builder
   core/simulate.py           # ODE integration engine (handles dose events)
   core/variants.py             # parameter-override & dose-sweep helpers
-  core/plotting.py               # matplotlib helpers
-  core/registry.py                 # name/alias resolution ("#2-compartment model" -> two_compartment)
-  validation/                        # gold-data numeric validation
+  core/thresholds.py             # threshold-crossing interval/duration logic (shared)
+  core/dose_finding.py             # inverse simulation: target outcome -> required dose
+  core/sensitivity.py                # global sensitivity analysis (LHS + PRCC)
+  core/plotting.py                     # matplotlib helpers
+  core/registry.py                       # name/alias resolution ("#2-compartment model" -> two_compartment)
+  validation/                              # gold-data numeric validation
   tests/                               # structural self-consistency tests
   skills/                               # SKILL.md files for agent use
   run_model.py                           # CLI entry point
@@ -110,12 +169,3 @@ pkpd_model_library/
   `models/` (e.g. call `core.simulate.simulate` and `core.variants.*`
   directly) rather than shelling out to `run_model.py`; the CLI is a thin
   convenience wrapper, not the "real" API.
-
-## License
-
-[MIT](LICENSE). The model *implementations* in this repo (the Python ODE
-transcriptions in `models/*/model.py`) are original work, written from the
-equations published in the paper and exported from SimBiology (see
-citation above) -- no code was copied from the gPKPDSim MATLAB/SimBiology
-project itself, only the published/exported equations and default
-parameter values it documents.

@@ -62,3 +62,64 @@ def plot_grid(results: Dict[str, "SimulationResult"], species_list: List[str], y
         plt.close(fig)
         return savepath
     return fig
+
+
+def plot_prcc_tornado(prcc: Dict[str, "PRCCResult"], title: Optional[str] = None, savepath: Optional[str] = None):
+    """Horizontal bar ("tornado") chart of PRCC values, sorted by
+    magnitude, colored by sign, with non-significant parameters hatched
+    and dimmed so the significant drivers are visually obvious at a
+    glance -- the standard way to present a PRCC sensitivity result."""
+    items = sorted(prcc.items(), key=lambda kv: abs(kv[1].prcc))
+    names = [k for k, _ in items]
+    values = [v.prcc for _, v in items]
+    sig = [v.significant for _, v in items]
+
+    fig, ax = plt.subplots(figsize=(7, max(2.5, 0.45 * len(names) + 1)))
+    colors = ["#4C72B0" if v >= 0 else "#C44E52" for v in values]
+    for i, (name, val, s) in enumerate(zip(names, values, sig)):
+        ax.barh(i, val, color=colors[i], alpha=1.0 if s else 0.35,
+                hatch=None if s else "//", edgecolor="black", linewidth=0.5)
+    ax.set_yticks(range(len(names)))
+    ax.set_yticklabels(names)
+    ax.axvline(0, color="black", linewidth=0.8)
+    ax.set_xlim(-1.05, 1.05)
+    ax.set_xlabel("PRCC")
+    ax.set_title(title or "Partial Rank Correlation Coefficients")
+    ax.grid(alpha=0.3, axis="x")
+    # legend distinguishing significant vs not, without relying on a second series
+    from matplotlib.patches import Patch
+    handles = [
+        Patch(facecolor="gray", alpha=1.0, label="significant (corrected p < alpha)"),
+        Patch(facecolor="gray", alpha=0.35, hatch="//", label="not significant"),
+    ]
+    ax.legend(handles=handles, fontsize=7, loc="lower right")
+    fig.tight_layout()
+    if savepath:
+        fig.savefig(savepath, dpi=150)
+        plt.close(fig)
+        return savepath
+    return fig
+
+
+def plot_prcc_over_time(prcc_over_time: Dict[str, List[float]], time_points: List[float],
+                         title: Optional[str] = None, savepath: Optional[str] = None):
+    """Line plot of PRCC(t) per parameter across several simulation times
+    -- shows which parameters drive the outcome early vs. late (e.g.
+    distribution-phase volumes dominating shortly after a bolus, handing
+    off to clearance as the terminal phase takes over)."""
+    fig, ax = plt.subplots(figsize=(7, 5))
+    for name, series in prcc_over_time.items():
+        ax.plot(time_points, series, marker="o", linewidth=2, label=name)
+    ax.axhline(0, color="black", linewidth=0.8)
+    ax.set_ylim(-1.05, 1.05)
+    ax.set_xlabel("Time")
+    ax.set_ylabel("PRCC")
+    ax.set_title(title or "PRCC over time")
+    ax.legend(title="Parameter", fontsize=8)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    if savepath:
+        fig.savefig(savepath, dpi=150)
+        plt.close(fig)
+        return savepath
+    return fig

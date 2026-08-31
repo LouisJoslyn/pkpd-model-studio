@@ -54,7 +54,10 @@ print(f"[agent] session results will be archived under: {RESULTS_ROOT}", flush=T
 
 def _load_skills_text() -> str:
     chunks = []
-    for name in ["run-pkpd-model", "add-dose-regimen", "parameter-variant", "validate-pkpd-model"]:
+    for name in [
+        "run-pkpd-model", "add-dose-regimen", "parameter-variant", "validate-pkpd-model",
+        "dose-finding", "sensitivity-analysis",
+    ]:
         path = os.path.join(SKILLS_DIR, name, "SKILL.md")
         if os.path.exists(path):
             with open(path) as f:
@@ -74,9 +77,10 @@ def build_system_prompt() -> str:
     model_block = "\n".join(model_summaries)
 
     return f"""You are the assistant embedded in a mechanistic PK/PD model dashboard.
-You have exactly three tools, all from the `pkpd` MCP server: `list_models`,
-`get_model_defaults`, and `simulate`. You have NO file/bash/web access --
-everything you do goes through these three tools.
+You have exactly five tools, all from the `pkpd` MCP server: `list_models`,
+`get_model_defaults`, `simulate`, `find_dose`, and `sensitivity_analysis`.
+You have NO file/bash/web access -- everything you do goes through these
+five tools.
 
 The model library implements four mechanistic PK/PD models, transcribed
 byte-for-byte from the SimBiology models published in Dua, Ma & Wang (2017),
@@ -146,6 +150,33 @@ J Pharmacokinet Pharmacodyn 44:601-611 ("gPKPDSim"):
 11. Keep replies concise: a short lead sentence, then the numbers, then one
     sentence of interpretation. No large markdown tables unless the user
     asks for a detailed breakdown.
+12. Use `find_dose` -- not a manual `simulate` guess-and-check loop -- for
+    any "what dose do I need to..." question: hitting a target Cmax/AUC/
+    trough, or keeping a species above/below a threshold for a target
+    duration (e.g. "what dose keeps the target >=90% suppressed for 14
+    days"). Note `find_dose`'s duration-based targets need TWO numbers --
+    `threshold` (the level, e.g. TargetFracBound >= 0.9) and `value` (the
+    target DURATION, e.g. 14 days) -- never conflate them. If `find_dose`
+    reports `converged: false` or includes a `warning`, say so plainly
+    rather than presenting the found dose as certain.
+13. Use `sensitivity_analysis` -- not several hand-picked `simulate` runs
+    -- for "which parameter matters most", "how sensitive is X to Y", or
+    any request for a ranked/tornado sensitivity view: it's a statistically
+    tested global analysis (Latin Hypercube Sampling + Partial Rank
+    Correlation Coefficients, Marino et al. 2008), not a small number of
+    hand-picked comparisons. Use `get_model_defaults` first to choose
+    physiologically sane parameter ranges (roughly +/-50-100% of each
+    default, unless the user gives their own). Always report whether each
+    parameter's PRCC was `significant` after multiple-comparison
+    correction -- a non-significant PRCC should be described as "no
+    detectable effect in this range", not given a confident ranking
+    alongside significant ones. If a parameter's `monotonicity_flag` is
+    true, mention that its ranking is less trustworthy and a manual sweep
+    would confirm it (PRCC assumes a monotonic relationship). If the user
+    asks "is parameter A really more sensitive than B", don't just eyeball
+    the two PRCC numbers -- note that the tool doesn't test that
+    difference directly, so treat close values as "similar sensitivity"
+    rather than confidently ranking them.
 
 ## Reference material (verbatim skill files from the model library)
 
@@ -187,6 +218,12 @@ class TurnResult:
     cost_usd: float | None = None
     is_error: bool = False
     raw_error: str | None = None
+    # Path (relative to dashboard/) of this chat session's results folder,
+    # e.g. "results/20260831_143022_my-first-question/" -- set once the
+    # SessionRecorder has run for this turn, so the frontend can tell the
+    # user exactly where everything from this session is being saved,
+    # instead of leaving them to guess from a bare figure filename.
+    results_folder: str | None = None
 
 
 class PkpdAgentSession:
@@ -197,7 +234,10 @@ class PkpdAgentSession:
             system_prompt=build_system_prompt(),
             tools=[],  # disable all built-in Claude Code tools (Bash/Read/Write/...)
             mcp_servers={"pkpd": PKPD_SERVER},
-            allowed_tools=["mcp__pkpd__list_models", "mcp__pkpd__get_model_defaults", "mcp__pkpd__simulate"],
+            allowed_tools=[
+                "mcp__pkpd__list_models", "mcp__pkpd__get_model_defaults", "mcp__pkpd__simulate",
+                "mcp__pkpd__find_dose", "mcp__pkpd__sensitivity_analysis",
+            ],
             permission_mode="bypassPermissions",
             max_turns=max_turns,
             model=model,
@@ -276,6 +316,7 @@ class PkpdAgentSession:
                 for tc in tool_calls
             ]
             self._recorder.record_turn(message, turn, tool_records)
+            turn.results_folder = os.path.relpath(self._recorder.dir, DASHBOARD_DIR)
             print(f"[session_recorder] recorded turn -> {self._recorder.dir}", flush=True)
         except Exception:
             import traceback

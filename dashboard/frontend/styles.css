@@ -181,6 +181,12 @@ html, body {
   color: var(--ink-faint);
   display: flex; flex-wrap: wrap; gap: 6px;
 }
+.msg-savepath {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 .tool-chip {
   background: rgba(255,255,255,0.7);
   border: 1px solid rgba(120,100,160,0.18);

@@ -40,3 +40,9 @@ jobs:
 
       - name: Case Study 1 gold-data validation (byte-level, <0.1% tolerance)
         run: python validation/validate_case_study_1.py
+
+      - name: Dose-finding validation (analytic PK identities)
+        run: python validation/validate_dose_finding.py
+
+      - name: Sensitivity analysis validation (LHS/PRCC)
+        run: python validation/validate_sensitivity_analysis.py

@@ -54,6 +54,11 @@ class ChatResponse(BaseModel):
     cost_usd: float | None
     is_error: bool
     raw_error: str | None = None
+    # Where this turn's figures/transcript were archived, relative to
+    # dashboard/ (e.g. "results/20260831_143022_my-first-question"). None
+    # only if archiving itself failed (see agent.py's session_recorder
+    # try/except) -- the chat response is never blocked on it.
+    results_folder: str | None = None
 
 
 @app.post("/api/chat", response_model=ChatResponse)
@@ -78,6 +83,7 @@ async def chat(req: ChatRequest):
         cost_usd=turn.cost_usd,
         is_error=turn.is_error,
         raw_error=turn.raw_error,
+        results_folder=turn.results_folder,
     )
 
 

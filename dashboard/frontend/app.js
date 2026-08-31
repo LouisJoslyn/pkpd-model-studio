@@ -178,7 +178,7 @@ function autoGrow() {
 
 // ---------------- chat ----------------
 
-function addMessage({ role, html, tools, figures, isError }) {
+function addMessage({ role, html, tools, figures, isError, resultsFolder }) {
   const row = document.createElement("div");
   row.className = `msg msg-${role}` + (isError ? " msg-error" : "");
   const avatar = document.createElement("div");
@@ -210,6 +210,13 @@ function addMessage({ role, html, tools, figures, isError }) {
       figWrap.appendChild(img);
     });
     bubble.appendChild(figWrap);
+  }
+
+  if (figures && figures.length && resultsFolder) {
+    const savedEl = document.createElement("div");
+    savedEl.className = "msg-savepath";
+    savedEl.textContent = `Saved to ${resultsFolder}/`;
+    bubble.appendChild(savedEl);
   }
 
   row.appendChild(avatar);
@@ -325,7 +332,7 @@ async function sendMessage(text) {
 
     sessionId = data.session_id;
     const html = renderMarkdown(data.text || "(no response text)");
-    addMessage({ role: "assistant", html, tools: data.tool_calls, figures: data.figures, isError: data.is_error });
+    addMessage({ role: "assistant", html, tools: data.tool_calls, figures: data.figures, isError: data.is_error, resultsFolder: data.results_folder });
     (data.figures || []).forEach((f) => addFigureToPanel(f, text.slice(0, 60)));
     setStatus(data.is_error ? "error" : "idle");
   } catch (err) {
