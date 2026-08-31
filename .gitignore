@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Dashboard runtime artifacts -- generated at run time, per-user, not source.
+# (Directory structure is preserved via .gitkeep; contents are not tracked.)
+dashboard/backend/figures/*
+!dashboard/backend/figures/.gitkeep
+dashboard/results/*
+!dashboard/results/.gitkeep
+dashboard/backend/*.log
+dashboard/backend/server_test*.log
+
+# Editors
+.vscode/
+.idea/

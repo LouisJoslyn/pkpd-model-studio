@@ -1,0 +1,42 @@
+name: Model validation
+
+# Runs the deterministic, credential-free parts of the test suite: the
+# structural self-consistency tests (mass balance, dosing-engine checks,
+# limiting-case reductions) and the byte-level numeric validation against
+# real SimBiology gold-standard output for Case Study 1. These don't need
+# any API key or live LLM call -- they're pure ODE math -- unlike the 20
+# live agent case studies in dashboard/tests/, which need a Claude session
+# and are run manually, not in CI.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Structural self-consistency tests
+        run: python tests/test_models.py
+
+      - name: Case Study 1 gold-data validation (byte-level, <0.1% tolerance)
+        run: python validation/validate_case_study_1.py

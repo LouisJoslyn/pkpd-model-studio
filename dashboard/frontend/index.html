@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PK/PD Model Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">PK/PD Model Studio</span>
+      </div>
+      <div class="topbar-right">
+        <span id="statusPill" class="pill pill-idle">idle</span>
+        <button id="newChatBtn" class="btn-ghost">New chat</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: file tree -->
+      <aside class="pane pane-tree">
+        <div class="pane-header">Model Library</div>
+        <div id="tree" class="tree"></div>
+      </aside>
+
+      <!-- MIDDLE: chat -->
+      <main class="pane pane-chat">
+        <div id="messages" class="messages">
+          <div class="msg msg-assistant">
+            <div class="msg-avatar avatar-assistant">✦</div>
+            <div class="msg-bubble">
+              <p>Hi! I'm wired up to the four mechanistic PK/PD models in this library. Ask me to run a simulation, compare dose levels or regimens, or explore a parameter variant.</p>
+              <p class="hint">Type <code>#</code> to pick a model, e.g. <code>#2cmpt-model</code>, <code>#tmdd</code>, <code>#indirect-response</code>, <code>#minpbpk</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="composer" class="composer">
+          <div id="mentionMenu" class="mention-menu hidden"></div>
+          <textarea id="input" rows="1" placeholder="Ask about a model, dose level, regimen, or comparison… (# for models)"></textarea>
+          <button type="submit" id="sendBtn" class="btn-send" aria-label="Send">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12L20 4L14 20L11 13L4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+      </main>
+
+      <!-- RIGHT: figures -->
+      <aside class="pane pane-figures">
+        <div class="pane-header">Figures</div>
+        <div id="figures" class="figures">
+          <div class="figures-empty">Plots from your simulations will show up here.</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightboxImg" src="" alt="figure" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

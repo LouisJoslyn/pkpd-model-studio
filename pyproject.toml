@@ -1,0 +1,31 @@
+[project]
+name = "pkpd-model-studio"
+version = "0.1.0"
+description = "Mechanistic PK/PD model library (2-compartment, TMDD, indirect response, minPBPK) transcribed from Dua, Ma & Wang (2017) gPKPDSim, plus a Claude-agent-powered simulation dashboard."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "openpyxl>=3.1",
+]
+
+# The dashboard's Claude Agent SDK dependency is the actual source of the
+# >=3.10 floor above -- claude-agent-sdk itself requires Python 3.10+, so
+# the whole project follows suit rather than letting the core model library
+# and the dashboard drift onto different minimum versions.
+[project.optional-dependencies]
+dashboard = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pydantic>=2.6",
+    "claude-agent-sdk>=0.1.70",
+]
+
+# Note: this file declares version/dependency metadata for tooling (CI,
+# dependabot, IDEs) -- the project is not currently packaged for `pip
+# install .` (models/core/dashboard are imported via sys.path insertion,
+# not as an installed package). Use requirements.txt / dashboard/requirements.txt
+# for actual installs, per the README.

@@ -1,0 +1,10 @@
+Case Study 1 (two_compartment) validation vs. SimBiology gold data (Run 1)
+==============================================================================
+  CentralAmt      max_rel_err=7.314491e-04  mean_rel_err=2.602680e-04  [PASS]
+  PeriAmt         max_rel_err=8.137520e-04  mean_rel_err=2.921556e-04  [PASS]
+  CentralConc     max_rel_err=7.314495e-04  mean_rel_err=2.602682e-04  [PASS]
+  PeriConc        max_rel_err=8.137471e-04  mean_rel_err=2.921519e-04  [PASS]
+  SCdepot         max_rel_err=0.000000e+00  mean_rel_err=0.000000e+00  [PASS]
+  AUC             max_rel_err=4.646449e-04  mean_rel_err=2.166721e-04  [PASS]
+
+Overall: PASS (tolerance = 0.500% max relative error)

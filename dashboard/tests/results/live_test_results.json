@@ -1,0 +1,1620 @@
+[
+  {
+    "id": "2CPT-01",
+    "model": "two_compartment",
+    "title": "Dose-response sweep",
+    "prompt": "Run the #2cmpt-model at 1, 3, and 10 mg/kg IV bolus doses over 28 days. Plot central concentration on a log scale and tell me how Cmax and AUC scale with dose.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 3 run(s) total, 1 figure(s)",
+    "response_text": "Here are the results for a single IV bolus over 28 days using the two-compartment model (figure: **sim_ac91a8baa1.png**).\n\n---\n\n### Key Summary (CentralConc, mcg/mL)\n\n| Dose | Cmax (mcg/mL) | AUC\u2080\u208b\u2082\u2088 (mcg/mL\u00b7day) | Conc at Day 28 |\n|------|--------------|----------------------|----------------|\n| 1 mg/kg | 25.0 | 162.8 | 2.04 |\n| 3 mg/kg | 75.0 | 488.3 | 6.12 |\n| 10 mg/kg | 250.0 | 1627.7 | 20.41 |\n\n---\n\n### Dose\u2013Exposure Scaling: Perfectly Linear\n\nBoth **Cmax** and **AUC scale exactly proportionally with dose** (dose-proportional PK):\n\n- **Cmax:** 25 \u2192 75 \u2192 250 mcg/mL = **exactly 3\u00d7 and 10\u00d7 the 1 mg/kg value**\n- **AUC\u2080\u208b\u2082\u2088:** 162.8 \u2192 488.3 \u2192 1627.7 mcg\u00b7day/mL = **exactly 3\u00d7 and 10\u00d7 the 1 mg/kg value**\n\nThis is expected for a standard two-compartment model with **linear (first-order) clearance** \u2014 the ODEs are linear in drug amount, so halving or doubling the dose produces an identical fold-change in every exposure metric at every time point. The log-scale plot confirms this: all three curves are perfectly parallel, separated by constant vertical offsets of log(3) and log(10).\n\n> If non-linear (Michaelis-Menten) clearance were switched on (by setting the MM clearance parameters), dose-proportionality would break down at high doses \u2014 Cmax would scale super-proportionally while AUC would scale even more so.",
+    "tool_calls": [
+      {
+        "id": "toolu_01CN3ScgtHau2JsGYpNJvNE9",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "2cmpt-model",
+          "runs": [
+            {
+              "label": "1 mg/kg",
+              "doses": [
+                {
+                  "amount": 1,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ]
+            },
+            {
+              "label": "3 mg/kg",
+              "doses": [
+                {
+                  "amount": 3,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ]
+            },
+            {
+              "label": "10 mg/kg",
+              "doses": [
+                {
+                  "amount": 10,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ]
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "CentralConc",
+            "AUC"
+          ],
+          "ylog": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_ac91a8baa1.png"
+    ],
+    "cost_usd": 0.0246359,
+    "elapsed_s": 19.4,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "2CPT-02",
+    "model": "two_compartment",
+    "title": "Repeated dosing regimen",
+    "prompt": "For the 2-compartment model, compare a single 10 mg/kg IV dose to a 10 mg/kg IV dose given once weekly for 4 doses. Show me central concentration over 28 days and how much accumulation happens by the last dose.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "I'll run both regimens simultaneously \u2014 let me pull the model defaults first to confirm parameter names, then simulate.\nGood \u2014 now I'll run both regimens in one call, and use thresholds to precisely quantify accumulation at the 4th dose.\nHere are the results from **sim_055d01d085.png**:\n\n---\n\n### Key Numbers\n\n| Metric | Single Dose | Q1W \u00d7 4 |\n|---|---|---|\n| **Cmax (1st dose)** | 250.0 mcg/mL | 250.0 mcg/mL |\n| **Cmax (peak overall)** | 250.0 mcg/mL | 391.3 mcg/mL (at Day 21, 4th dose) |\n| **Conc at Day 28** | 20.4 mcg/mL | 161.8 mcg/mL |\n| **AUC\u2080\u208b\u2082\u2088** | 1,628 mcg/mL\u00b7day | 5,135 mcg/mL\u00b7day |\n\n---\n\n### Accumulation Summary\n\n- **Accumulation ratio at Cmax: 1.57\u00d7** \u2014 the peak after the 4th dose (391.3 mcg/mL) is 57% higher than after the 1st dose (250.0 mcg/mL), because drug carried over from prior doses adds to each subsequent bolus.\n- **Trough accumulation is more pronounced**: at Day 28 (one week after the 4th dose), the multi-dose trough is **~7.9\u00d7 higher** than the single-dose trough (161.8 vs 20.4 mcg/mL) \u2014 reflecting the substantial drug retained after four weeks of loading.\n- The modest Cmax accumulation (1.57\u00d7) vs. large trough accumulation reflects the relatively fast distribution and moderate clearance (CL = 5 mL/day/kg, V\u2081 = 40 mL/kg) \u2014 peaks are dominated by each new bolus, but pre-dose troughs build up over the four-week period.",
+    "tool_calls": [
+      {
+        "id": "toolu_01RkpbR15eX9Law7oU5sgfR7",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "two_compartment"
+        }
+      },
+      {
+        "id": "toolu_01CXDFRLEW8eFVT4ZdJU2rrV",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "two_compartment",
+          "t_end": 28,
+          "species_to_report": [
+            "CentralConc"
+          ],
+          "ylog": true,
+          "runs": [
+            {
+              "label": "Single dose (10 mg/kg IV)",
+              "doses": [
+                {
+                  "species": "CentralAmt",
+                  "amount": 10,
+                  "amount_units": "mg/kg",
+                  "time": 0
+                }
+              ]
+            },
+            {
+              "label": "Q1W x4 (10 mg/kg IV)",
+              "doses": [
+                {
+                  "species": "CentralAmt",
+                  "amount": 10,
+                  "amount_units": "mg/kg",
+                  "time": 0,
+                  "n": 4,
+                  "interval": 7
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "figures": [
+      "sim_055d01d085.png"
+    ],
+    "cost_usd": 0.039229200000000006,
+    "elapsed_s": 31.4,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "2CPT-03",
+    "model": "two_compartment",
+    "title": "SC vs IV route / bioavailability",
+    "prompt": "Compare a 5 mg/kg IV bolus to a 5 mg/kg subcutaneous dose in the 2-compartment model over 14 days. How does the SC route change Cmax and Tmax given the default bioavailability?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "I'll grab the model defaults to confirm species/parameter names, then run both simulations in one shot.\nGood. Default bioavailability is **fbio = 0.70** and absorption rate **kabs = 10 day\u207b\u00b9**. Now simulating both routes:\nHere's the comparison (figure: **sim_b55ede201d.png**):\n\n| Metric | 5 mg/kg IV bolus | 5 mg/kg SC |\n|---|---|---|\n| **Cmax** (mcg/mL) | 125.0 | 77.2 |\n| **Tmax** (days) | 0.0 (instantaneous) | 0.35 (~8.4 h) |\n| **Conc at Day 14** (mcg/mL) | 22.0 | 15.5 |\n| **AUC\u2080\u208b\u2081\u2084** (mcg/mL\u00b7day) | 598.9 | 417.5 |\n\n### Key takeaways\n\n- **Cmax drops ~38%** with SC: from 125 \u2192 77.2 mcg/mL. This is a *larger* reduction than bioavailability alone predicts \u2014 the absorption delay (kabs = 10 day\u207b\u00b9) spreads drug entry into the central compartment, blunting the peak beyond the 30% dose lost to bioavailability.\n- **Tmax shifts from 0 \u2192 ~8.4 hours**: SC absorption creates a gradual rise rather than an instantaneous jump.\n- **AUC\u2080\u208b\u2081\u2084 is ~30% lower** (599 \u2192 418 mcg/mL\u00b7day), nearly exactly matching the default fbio = 0.70, confirming that the long-term systemic exposure loss is driven primarily by incomplete bioavailability, not the absorption rate.\n- **Terminal concentrations** are also ~30% lower (22.0 \u2192 15.5 mcg/mL) by Day 14, again tracking the bioavailability fraction once absorption is complete.\n\nIn summary: SC dosing trades a sharper, higher IV peak for a slower, lower, more sustained profile \u2014 classic flip-flop kinetics driven by kabs \u2014 with a permanent ~30% AUC penalty from the 70% bioavailability.",
+    "tool_calls": [
+      {
+        "id": "toolu_013wUxCkDbQ5aWGbG7ihN8Sx",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "two_compartment"
+        }
+      },
+      {
+        "id": "toolu_012oCdBXhtEMT2Na94QvWDFV",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "two_compartment",
+          "t_end": 14,
+          "runs": [
+            {
+              "label": "5 mg/kg IV bolus",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ]
+            },
+            {
+              "label": "5 mg/kg SC",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "SCdepot",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ]
+            }
+          ],
+          "species_to_report": [
+            "CentralConc"
+          ],
+          "ylog": true,
+          "dt_eval": 0.05
+        }
+      }
+    ],
+    "figures": [
+      "sim_b55ede201d.png"
+    ],
+    "cost_usd": 0.038508200000000006,
+    "elapsed_s": 30.8,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "2CPT-04",
+    "model": "two_compartment",
+    "title": "Nonlinear (Michaelis-Menten) clearance saturation",
+    "prompt": "Turn on nonlinear clearance in the 2-compartment model (Vm=200 mcg/day/kg, Km=5 mcg/mL) and compare 1 mg/kg vs 20 mg/kg IV doses over 21 days. Does the low dose clear proportionally faster than the high dose, consistent with saturable clearance?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the model's parameter names for Michaelis-Menten clearance, then run the simulation.\nThe parameter names are confirmed: `Vm` (mcg/day/kg) and `Km` (mcg/mL). The default `Vm=0` means MM clearance is off \u2014 setting `Vm=200` turns it on. Now running the comparison:\nHere's a clear picture of saturable (nonlinear) clearance in action. Results from **sim_ca09cda8d8.png**:\n\n| Run | Cmax (mcg/mL) | AUC\u2080\u208b\u2082\u2081 (mcg/mL\u00b7day) | Conc at Day 21 (mcg/mL) |\n|---|---|---|---|\n| **1 mg/kg IV** | 25.0 | 47.9 | 0.045 |\n| **20 mg/kg IV** | 500.0 | 2,526 | 33.1 |\n\n---\n\n### Yes \u2014 strongly consistent with saturable clearance\n\nThree lines of evidence:\n\n1. **Disproportionate AUC:** The dose increased 20\u00d7, but AUC increased **~53\u00d7** (2526 / 47.9). Under purely linear clearance, AUC would scale exactly 20\u00d7. The high-dose AUC is 2.6\u00d7 larger on a dose-normalized basis, reflecting reduced effective clearance at high concentrations.\n\n2. **Residual drug at Day 21:** The 20 mg/kg arm still has **33.1 mcg/mL** remaining (>> Km = 5 mcg/mL, so still deep in the saturated regime). The 1 mg/kg arm is nearly gone at **0.045 mcg/mL** \u2014 a 735-fold difference in terminal concentration vs. the expected 20-fold for linear kinetics.\n\n3. **Mechanistic explanation:** Both doses start above Km (Cmax = 25 and 500 mcg/mL vs. Km = 5 mcg/mL), so both are initially saturated. However, the 1 mg/kg dose quickly falls *below* Km into the linear (faster, first-order-like) regime and clears rapidly. The 20 mg/kg dose stays well above Km for the entire 21-day window, where MM clearance is nearly constant (zero-order at \u2248Vm = 200 mcg/day/kg), causing drug to persist far longer than proportionality would predict.\n\n**Bottom line:** The low dose clears proportionally *much* faster \u2014 exactly the hallmark of Michaelis-Menten saturable clearance.",
+    "tool_calls": [
+      {
+        "id": "toolu_014vshK5RkwWbYWUEPE3a7cx",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "two_compartment"
+        }
+      },
+      {
+        "id": "toolu_0135RCYwYkLEx2Q2LdH76HmG",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "two_compartment",
+          "runs": [
+            {
+              "label": "1 mg/kg IV",
+              "doses": [
+                {
+                  "amount": 1,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "Vm": 200,
+                "Km": 5
+              }
+            },
+            {
+              "label": "20 mg/kg IV",
+              "doses": [
+                {
+                  "amount": 20,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "Vm": 200,
+                "Km": 5
+              }
+            }
+          ],
+          "t_end": 21,
+          "species_to_report": [
+            "CentralConc"
+          ],
+          "ylog": true,
+          "dt_eval": 0.1
+        }
+      }
+    ],
+    "figures": [
+      "sim_ca09cda8d8.png"
+    ],
+    "cost_usd": 0.05017665,
+    "elapsed_s": 39.7,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "2CPT-05",
+    "model": "two_compartment",
+    "title": "Cyno vs human (species) comparison",
+    "prompt": "Using the 2-compartment model, give me an illustrative comparison of a 3 mg/kg IV dose in a cynomolgus monkey versus a human, scaling clearance and volume allometrically by body weight. Plot both concentration-time profiles together.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the model's default parameters so I can scale them correctly.\nThe model is parameterized in **per-kg units** (mL/day/kg, mL/kg), so allometric scaling works as follows:\n\n- **Volumes (exponent = 1.0):** V/kg is constant across species \u2192 V1, V2 unchanged\n- **Clearances (exponent = 0.75):** CL/kg \u221d BW^(\u22120.25) \u2192 larger animals have *lower* per-kg CL\n\nUsing **cynomolgus monkey \u2248 3 kg** and **human \u2248 70 kg**, with the model defaults treated as the human baseline:\n\n> CL_cyno/kg = CL_human/kg \u00d7 (3/70)^(\u22120.25) = 5.0 \u00d7 (70/3)^0.25 \u2248 **11.0 mL/day/kg**\n> CLd_cyno/kg \u2248 10.0 \u00d7 2.20 \u2248 **22.0 mL/day/kg**\n\nRunning the simulation now:\nHere are the results (figure: **sim_aedd3043e2.png**):\n\n---\n\n### Key PK Summary \u2014 3 mg/kg IV, 2-Compartment Model\n\n| Parameter | Human (70 kg) | Cyno (~3 kg) |\n|---|---|---|\n| CL (mL/day/kg) | 5.0 | 11.0 |\n| CLd (mL/day/kg) | 10.0 | 22.0 |\n| V1, V2 (mL/kg) | 40, 40 | 40, 40 (unchanged) |\n| **C\u2080 / Cmax (mcg/mL)** | **75.0** | **75.0** |\n| **AUC\u2080\u208b\u2082\u2088 (mcg/mL\u00b7day)** | **488** | **265** |\n| **Conc at Day 28 (mcg/mL)** | **6.12** | **0.97** |\n\n---\n\n### Interpretation\n\n- **Cmax is identical** for both species (as expected for an IV bolus with the same V1/kg).\n- The **cyno clears the drug ~2\u00d7 faster on a per-kg basis** (CL 11 vs 5 mL/day/kg), yielding roughly half the AUC over 28 days and a terminal concentration ~6\u00d7 lower than the human.\n- This is the hallmark of allometric scaling with a 0.75 exponent: **smaller animals have higher mass-normalized clearance**, so drug exposures at the same mg/kg dose are lower and half-lives are shorter.\n\n> \u26a0\ufe0f **Illustrative only:** These are scaled from generic model defaults, not validated species-specific fitted parameters. Treat the cyno/human comparison as a qualitative PK shape demonstration, not a clinical or preclinical prediction.",
+    "tool_calls": [
+      {
+        "id": "toolu_01DsuQxLTMSSEmXr1QbDWdTo",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "two_compartment"
+        }
+      },
+      {
+        "id": "toolu_01PnxKuuCC4oGNWekCyW3euR",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "two_compartment",
+          "runs": [
+            {
+              "label": "Human (70 kg)",
+              "doses": [
+                {
+                  "amount": 3,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "CL": 5,
+                "CLd": 10,
+                "V1": 40,
+                "V2": 40
+              }
+            },
+            {
+              "label": "Cyno (~3 kg)",
+              "doses": [
+                {
+                  "amount": 3,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "CL": 11,
+                "CLd": 22,
+                "V1": 40,
+                "V2": 40
+              }
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "CentralConc"
+          ],
+          "ylog": true,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_aedd3043e2.png"
+    ],
+    "cost_usd": 0.06891,
+    "elapsed_s": 50.9,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "TMDD-01",
+    "model": "two_compartment_tmdd",
+    "title": "High vs low affinity",
+    "prompt": "In the #tmdd model, compare a high-affinity antibody (KD=0.1 nM) to a low-affinity antibody (KD=10 nM) at the same 1000 mcg/kg IV dose, with a target baseline of 10 nM and target half-life of 3 days. Plot free antibody concentration and target fraction bound over 28 days.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Good \u2014 I have all the parameter names. Now I'll run both scenarios simultaneously with the shared overrides (`target_init=10`, `target_thalf=3`) and only `KD` differing.\nHere's the TMDD comparison for **1000 mcg/kg IV**, `target_init = 10 nM`, `target_thalf = 3 days` \u2014 figure saved as **sim_03e50b9bf3.png**.\n\n---\n\n### \ud83d\udcca Key Summary\n\n| Metric | High Affinity (KD = 0.1 nM) | Low Affinity (KD = 10 nM) |\n|---|---|---|\n| **UnboundAbConc Cmax** | 25.0 mcg/mL | 25.0 mcg/mL |\n| **UnboundAbConc at Day 28** | 0.075 mcg/mL | 1.15 mcg/mL |\n| **UnboundAbConc AUC (0\u219228d)** | 111.8 mcg\u00b7day/mL | 132.0 mcg\u00b7day/mL |\n| **TargetFracBound Cmax** | ~99.9% | ~93.7% |\n| **TargetFracBound at Day 28** | 70.9% | 25.0% |\n| **TargetFracBound AUC (0\u219228d)** | 27.0 | 15.4 |\n\n---\n\n### \ud83d\udd0d Interpretation\n\nBoth antibodies start with the same Cmax (as expected for identical IV doses), but the **high-affinity antibody (KD = 0.1 nM)** shows markedly **faster free drug clearance** \u2014 its free antibody concentration at Day 28 is ~15\u00d7 lower than the low-affinity variant. This is the hallmark of TMDD: tight binding sequesters the drug into drug\u2013target complex, accelerating its apparent elimination. In return, the high-affinity antibody achieves **near-complete target suppression (~99.9% peak, 70.9% at Day 28)**, while the low-affinity antibody drops to only **25% target occupancy** by Day 28. The AUC for TargetFracBound is ~75% higher for the high-affinity compound, demonstrating a substantially more sustained pharmacodynamic effect despite the lower free drug exposure.",
+    "tool_calls": [
+      {
+        "id": "toolu_01Eh9pmJbSeS2dHHykpiTkbK",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "tmdd"
+        }
+      },
+      {
+        "id": "toolu_01ELTmgeytwMQwiFAJVqSFKE",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "runs": [
+            {
+              "label": "High Affinity (KD = 0.1 nM)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt"
+                }
+              ],
+              "params": {
+                "KD": 0.1,
+                "target_init": 10,
+                "target_thalf": 3
+              }
+            },
+            {
+              "label": "Low Affinity (KD = 10 nM)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt"
+                }
+              ],
+              "params": {
+                "KD": 10,
+                "target_init": 10,
+                "target_thalf": 3
+              }
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "UnboundAbConc",
+            "TargetFracBound"
+          ],
+          "ylog": true,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_03e50b9bf3.png"
+    ],
+    "cost_usd": 0.0355631,
+    "elapsed_s": 21.0,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "TMDD-02",
+    "model": "two_compartment_tmdd",
+    "title": "Dose escalation and target suppression duration",
+    "prompt": "For the TMDD model with KD=0.5 nM, target_init=10 nM, target_thalf=2 days, compare IV doses of 100, 1000, and 5000 mcg/kg over 28 days. At each dose, how many days does target fraction bound stay above 90%?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 3 run(s) total, 1 figure(s)",
+    "response_text": "Let me first confirm the exact parameter names, then run all three doses simultaneously with the 90% threshold.\nParameter names confirmed. Now running all three doses with the 90% threshold:\nHere are the results (figure: **sim_e288e5cd69.png**). Parameters: KD = 0.5 nM, target_init = 10 nM, target_thalf = 2 days, single IV bolus.\n\n---\n\n### Days TargetFracBound \u2265 90%\n\n| Dose | Interval above 90% | **Total duration** |\n|---|---|---|\n| **100 mcg/kg** | Day 0.05 \u2192 0.50 | **~0.45 days (~10.8 hr)** |\n| **1000 mcg/kg** | Day 0.05 \u2192 14.36 | **~14.3 days** |\n| **5000 mcg/kg** | Day 0.05 \u2192 28.0 | **\u226527.96 days (still above 90% at t = 28 d)** |\n\n---\n\n### Key observations\n\n- **100 mcg/kg** barely clears 90% \u2014 peak TargetFracBound is only ~93.3% \u2014 and drops back within **half a day**. The dose is near-stoichiometric with the 10 nM target pool; drug is rapidly consumed by target binding and cleared.\n- **1000 mcg/kg** provides robust target engagement, maintaining \u226590% suppression for **~14.3 days**, but drug concentrations eventually fall below the KD-determined threshold in the second half of the 28-day window.\n- **5000 mcg/kg** sustains \u226590% target occupancy for the **entire 28-day observation window** (TargetFracBound = 97% at day 28), indicating drug concentrations remain well above the KD throughout, even after distribution and clearance.\n\nThe non-linear jump from 100 \u2192 1000 \u2192 5000 mcg/kg in duration (0.45 \u2192 14.3 \u2192 >28 days) is a hallmark of TMDD: once the target is saturated the drug behaves more linearly, dramatically extending the duration of effective coverage.",
+    "tool_calls": [
+      {
+        "id": "toolu_01Ef5TeJz27HQW9iYw2JkeoB",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "tmdd"
+        }
+      },
+      {
+        "id": "toolu_01NwawJT99DrdJ6dJMQxfoYT",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "runs": [
+            {
+              "label": "100 mcg/kg IV",
+              "doses": [
+                {
+                  "amount": 100,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt"
+                }
+              ],
+              "params": {
+                "KD": 0.5,
+                "target_init": 10,
+                "target_thalf": 2
+              }
+            },
+            {
+              "label": "1000 mcg/kg IV",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt"
+                }
+              ],
+              "params": {
+                "KD": 0.5,
+                "target_init": 10,
+                "target_thalf": 2
+              }
+            },
+            {
+              "label": "5000 mcg/kg IV",
+              "doses": [
+                {
+                  "amount": 5000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt"
+                }
+              ],
+              "params": {
+                "KD": 0.5,
+                "target_init": 10,
+                "target_thalf": 2
+              }
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "UnboundAbConc",
+            "TargetFracBound"
+          ],
+          "thresholds": [
+            {
+              "species": "TargetFracBound",
+              "comparator": "above",
+              "value": 0.9
+            }
+          ],
+          "ylog": false,
+          "dt_eval": 0.05
+        }
+      }
+    ],
+    "figures": [
+      "sim_e288e5cd69.png"
+    ],
+    "cost_usd": 0.04135715,
+    "elapsed_s": 30.9,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "TMDD-03",
+    "model": "two_compartment_tmdd",
+    "title": "Infusion vs bolus",
+    "prompt": "Compare giving 2000 mcg/kg of the TMDD-model antibody as an instant IV bolus versus as a 4-hour infusion (target_init=5 nM, KD=1 nM). Does the route change peak free antibody concentration much?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first grab the TMDD model defaults to confirm parameter names and units, then run both simulations in parallel.\nTime unit is **days**, so a 4-hour infusion = 4/24 \u2248 0.1667 days. Now running both scenarios together:\nHere's the comparison (figure: **sim_8ac35a61a5.png**):\n\n| Metric | IV Bolus | IV Infusion (4 hr) | Difference |\n|---|---|---|---|\n| **UnboundAbConc Cmax** | **50.0 mcg/mL** | **47.7 mcg/mL** | \u22124.6% |\n| Tmax (UnboundAbConc) | 0 days | 0.17 days (= 4 hr) | \u2014 |\n| AUC\u2080\u208b\u2082\u2088 (UnboundAbConc) | 263.7 mcg\u00b7day/mL | 263.3 mcg\u00b7day/mL | ~0% |\n| TargetFracBound Cmax | 0.997 | 0.997 | negligible |\n| **Time >90% target bound** | **13.54 days** | **13.60 days** | +0.06 days |\n| Conc at day 28 | 1.45 mcg/mL | 1.47 mcg/mL | ~1% |\n\n**Bottom line: No, the route barely matters here.** At 2000 mcg/kg with this high a dose relative to target capacity (target_init = 5 nM, KD = 1 nM), the system is far into saturation regardless of whether the drug arrives instantaneously or over 4 hours. The bolus Cmax is only ~5% higher, AUC is essentially identical, and both routes maintain >90% target occupancy for the same ~13.5\u201313.6 days. The 4-hour infusion \"smears out\" the peak slightly but has no meaningful pharmacodynamic consequence at this dose level.",
+    "tool_calls": [
+      {
+        "id": "toolu_01TmXpPegVbwnnQk4CefvrYw",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "tmdd"
+        }
+      },
+      {
+        "id": "toolu_012eizHfqGPcAEBXU92NDSUD",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "t_end": 28,
+          "dt_eval": 0.05,
+          "species_to_report": [
+            "UnboundAbConc",
+            "TargetFracBound"
+          ],
+          "ylog": true,
+          "runs": [
+            {
+              "label": "IV bolus (instant)",
+              "doses": [
+                {
+                  "amount": 2000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 5,
+                "KD": 1
+              }
+            },
+            {
+              "label": "IV infusion (4 hr)",
+              "doses": [
+                {
+                  "amount": 2000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "infusion",
+                  "duration": 0.1667,
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 5,
+                "KD": 1
+              }
+            }
+          ],
+          "thresholds": [
+            {
+              "species": "TargetFracBound",
+              "comparator": "above",
+              "value": 0.9
+            }
+          ]
+        }
+      }
+    ],
+    "figures": [
+      "sim_8ac35a61a5.png"
+    ],
+    "cost_usd": 0.04490345,
+    "elapsed_s": 35.4,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "TMDD-04",
+    "model": "two_compartment_tmdd",
+    "title": "Repeated Q4W dosing",
+    "prompt": "Simulate 1000 mcg/kg of the TMDD model dosed once every 4 weeks for 3 doses (target_init=8 nM, target_thalf=4 days, KD=0.2 nM). Track target fraction bound over 84 days -- does target suppression fully recover between doses?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 1 run(s) total, 1 figure(s)",
+    "response_text": "Let me grab the TMDD model defaults first to confirm parameter names, then run the simulation.\nAll parameter names match. Now running the full simulation with thresholds to precisely answer the recovery question.\n**Short answer: No \u2014 target suppression does not recover between doses.** It is sustained essentially throughout the entire 84-day period.\n\n---\n\n### Key numbers (run: 1000 mcg/kg Q4W \u00d7 3, IV)\n\n| Metric | Value |\n|---|---|\n| Peak TargetFracBound (Cmax) | **99.9%** at day ~0.1 (near-instant saturation after dose 1) |\n| TargetFracBound at day 84 | **95.9%** (still deeply suppressed at end of sim) |\n| Time above 90% suppression | **~83.9 days** out of 84 (i.e., from day 0.09 \u2192 84) |\n| Time above 50% suppression | **~83.95 days** out of 84 |\n| Time below 10% suppression | **Only 0.01 days** (essentially the instant before drug arrives) |\n| FreeTarget at day 84 | 0.33 nM (vs. 8 nM baseline \u2014 ~96% depleted) |\n| UnboundAbConc Cmax | 25.9 mcg/mL at day 56 (accumulation visible after dose 3) |\n\n---\n\n### Interpretation\n\nWith **KD = 0.2 nM** (high affinity), **target_init = 8 nM**, and **target_thalf = 4 days**, the drug binds target so tightly and the drug's PK is long enough that trough concentrations before each Q4W re-dose still vastly exceed the KD. The target is essentially fully occupied from ~2 hours post-dose 1 and **never meaningfully recovers** \u2014 TargetFracBound stays above 90% for all but the first ~2 hours of the 84-day simulation. Drug accumulation across the 3 doses (note Cmax increases to 25.9 mcg/mL by dose 3) further entrenches this sustained suppression.\n\nSee figure **`sim_df53940326.png`** for the concentration + TargetFracBound + FreeTarget traces over 84 days.",
+    "tool_calls": [
+      {
+        "id": "toolu_01DY1DqqgyX4dfmbu2tJ7EQD",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "tmdd"
+        }
+      },
+      {
+        "id": "toolu_01KuyhSfMDy4oThZE6Yq9BtU",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "t_end": 84,
+          "dt_eval": 0.1,
+          "runs": [
+            {
+              "label": "1000 mcg/kg Q4W \u00d7 3",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "time": 0,
+                  "n": 3,
+                  "interval": 28
+                }
+              ],
+              "params": {
+                "target_init": 8,
+                "target_thalf": 4,
+                "KD": 0.2
+              }
+            }
+          ],
+          "species_to_report": [
+            "UnboundAbConc",
+            "TargetFracBound",
+            "FreeTarget"
+          ],
+          "thresholds": [
+            {
+              "species": "TargetFracBound",
+              "comparator": "above",
+              "value": 0.9
+            },
+            {
+              "species": "TargetFracBound",
+              "comparator": "above",
+              "value": 0.5
+            },
+            {
+              "species": "TargetFracBound",
+              "comparator": "below",
+              "value": 0.1
+            }
+          ],
+          "ylog": false,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_df53940326.png"
+    ],
+    "cost_usd": 0.0504696,
+    "elapsed_s": 41.0,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "TMDD-05",
+    "model": "two_compartment_tmdd",
+    "title": "Complex clearance factor sensitivity",
+    "prompt": "Using the TMDD model at a fixed 1000 mcg/kg dose (target_init=10 nM), compare complCLfactor=1 (complex cleared same as free drug) vs complCLfactor=10 (complex cleared 10x faster). How does this change total antibody concentration over time?",
+    "verdict": "PASS",
+    "verdict_reason": "2 simulate call(s), 4 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the TMDD model defaults to confirm parameter names and units before running.\nGood \u2014 `complCLfactor` and `target_init` are confirmed. Now I'll run both scenarios, reporting unbound Ab, complex, and total Ab concentrations over 28 days.\nHere are the results (figure: **sim_d18dcd8bb4.png**).\n\n---\n\n### Key Numbers \u2014 1000 mcg/kg IV, target_init = 10 nM\n\n| Metric | complCLfactor = 1 | complCLfactor = 10 | Change |\n|---|---|---|---|\n| **TotalAbConc Cmax** | 25.0 mcg/mL | 25.0 mcg/mL | \u2014 |\n| **TotalAbConc AUC\u2080\u208b\u2082\u2088** | 187.4 mcg\u00b7day/mL | 82.5 mcg\u00b7day/mL | **\u221256%** |\n| **TotalAbConc at day 28** | 1.505 mcg/mL | 0.011 mcg/mL | **~135\u00d7 lower** |\n| **UnboundAbConc AUC\u2080\u208b\u2082\u2088** | 71.2 mcg\u00b7day/mL | 69.5 mcg\u00b7day/mL | \u22122% (similar) |\n| **UnboundAbConc at day 28** | 0.0152 mcg/mL | 0.000115 mcg/mL | ~132\u00d7 lower |\n| **TargetFracBound Cmax** | ~99.9% | ~99.9% | \u2014 |\n| **TargetFracBound at day 28** | 2.1% | 1.7% | Similar |\n\n---\n\n### Interpretation\n\n**Cmax is identical** \u2014 since this is a single IV bolus, the drug is in plasma before any target binding occurs, so the initial distribution is unaffected.\n\n**The divergence happens entirely through the complex.** Notice that:\n- *Unbound* Ab AUC is nearly the same in both scenarios (~71 vs ~70 mcg\u00b7day/mL) \u2014 free drug behaves almost identically while it's free.\n- *Total* Ab AUC drops by 56% because the drug-target complex is cleared 10\u00d7 faster in the second scenario. The complex acts as an accelerated drug sink.\n\n**Terminal phase is dramatically different:** at day 28, total Ab is ~135-fold lower with fast complex clearance. This is the hallmark of TMDD: when the complex is rapidly degraded, the target pool acts as a high-capacity elimination pathway, shortening the effective PK terminal half-life.\n\n**Target engagement is virtually unchanged** (~99.9% bound at Cmax, ~2% at day 28 in both cases) \u2014 the kinetics of initial binding are fast relative to clearance, so both scenarios suppress target equally early; the faster drug elimination just means the drug leaves the system sooner.",
+    "tool_calls": [
+      {
+        "id": "toolu_01L8js7orFBhAcdYans8KYSQ",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "tmdd"
+        }
+      },
+      {
+        "id": "toolu_01FhvDmcjWdvtrwSPyohS9zt",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "t_end": 28,
+          "dt_eval": 0.1,
+          "ylog": true,
+          "species_to_report": [
+            "UnboundAbConc",
+            "ComplexConc",
+            "TotalAbConc"
+          ],
+          "runs": [
+            {
+              "label": "complCLfactor=1 (baseline)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 10,
+                "complCLfactor": 1
+              }
+            },
+            {
+              "label": "complCLfactor=10 (fast complex CL)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 10,
+                "complCLfactor": 10
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_018fiXtrCjtCCyzExgeprjRV",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "tmdd",
+          "t_end": 28,
+          "dt_eval": 0.1,
+          "ylog": true,
+          "species_to_report": [
+            "UnboundAbConc",
+            "TotalAbConc",
+            "FreeTarget",
+            "TargetFracBound"
+          ],
+          "runs": [
+            {
+              "label": "complCLfactor=1 (baseline)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 10,
+                "complCLfactor": 1
+              }
+            },
+            {
+              "label": "complCLfactor=10 (fast complex CL)",
+              "doses": [
+                {
+                  "amount": 1000,
+                  "amount_units": "mcg/kg",
+                  "species": "UnboundAbAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "target_init": 10,
+                "complCLfactor": 10
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "figures": [
+      "sim_d18dcd8bb4.png"
+    ],
+    "cost_usd": 0.0727249,
+    "elapsed_s": 55.5,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "IDR-01",
+    "model": "indirect_response",
+    "title": "Compare all four IDR turnover model variants",
+    "prompt": "Using the #indirect-response model, give a 5 mg/kg IV dose and compare the response curve for all four turnover model variants (SimNo 1 through 4) with IC50=EC50=20 mcg/mL and Emax=1.5. Which ones rise and which fall relative to baseline?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 4 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the model defaults to get the exact parameter names and units before running the simulations.\nGood \u2014 I have all the parameter names. Now I'll run all four SimNo variants simultaneously with the specified settings. Each run uses SimNo 1\u20134, and R1\u2013R4 are the corresponding response state variables for each turnover model.\nThe simulation reveals something elegant: the model integrates **all four R ODEs simultaneously** regardless of which SimNo is set \u2014 so all four runs are identical (same PK, same parameters), and the four response variables each independently demonstrate their own turnover mechanism. Here's the full picture from figure **`sim_41442bcb4d.png`**:\n\n---\n\n### PK (shared across all runs)\n- **C\u2080** = 125 mcg/mL (5,000 mcg/kg \u00f7 V1=40 mL/kg), well above IC50/EC50=20 mcg/mL \u2192 near-maximal effect from the outset\n- **CentralConc at day 14** = 22 mcg/mL \u2014 still slightly above threshold, so responses haven't fully recovered by the end of the window\n\n---\n\n### Response directions (baseline = 1.0 for all)\n\n| Species | SimNo | Mechanism | Direction | Peak / Nadir | Time of extremum |\n|---------|-------|-----------|-----------|-------------|------------------|\n| **R1** | 1 | **Inhibit R\u1d62\u2099** (production) | \u2b07\ufe0f **FALLS** | nadir ~0.46 | still declining at day 14 |\n| **R2** | 2 | **Inhibit R\u2092\u1d64\u209c** (elimination) | \u2b06\ufe0f **RISES** | peak ~2.97 | Tmax = day 5.25 |\n| **R3** | 3 | **Stimulate R\u1d62\u2099** (production) | \u2b06\ufe0f **RISES** | peak ~2.09 | Tmax = day 3.1 |\n| **R4** | 4 | **Stimulate R\u2092\u1d64\u209c** (elimination) | \u2b07\ufe0f **FALLS** | nadir ~0.56 | still declining at day 14 |\n\n---\n\n### Mechanistic interpretation\n\nThe pattern follows classical IDR pharmacology perfectly:\n- **Inhibit production (R1)** or **stimulate elimination (R4)** \u2192 the response pool is *depleted* \u2192 both **fall** below baseline. R4 falls less steeply than R1 because stimulating elimination is rate-limited by how fast the response degrades, while inhibiting production cuts off the source entirely.\n- **Inhibit elimination (R2)** or **stimulate production (R3)** \u2192 the response pool *accumulates* \u2192 both **rise** above baseline. R2 peaks later (day 5.25) and higher (\u00d72.97) than R3 (day 3.1, \u00d72.09) because blocking degradation causes progressive accumulation until drug wanes, while stimulating production adds on top of ongoing turnover.\n\nNotably, responses for R1 and R4 are still suppressed at day 14 because CentralConc (~22 mcg/mL) remains near the IC50/EC50 (20 mcg/mL), sustaining residual drug effect \u2014 you'd need to extend the simulation to ~21+ days to see full recovery.",
+    "tool_calls": [
+      {
+        "id": "toolu_01U5wemTbMcHUds4b5dQYgtu",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "indirect response"
+        }
+      },
+      {
+        "id": "toolu_01TY943f3mRyonvzHyTJWaYK",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "indirect response",
+          "t_end": 14,
+          "dt_eval": 0.05,
+          "runs": [
+            {
+              "label": "SimNo 1 \u2013 Inhibit Rin",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 1,
+                "IC50": 20,
+                "EC50": 20,
+                "Emax": 1.5
+              }
+            },
+            {
+              "label": "SimNo 2 \u2013 Inhibit Rout",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 2,
+                "IC50": 20,
+                "EC50": 20,
+                "Emax": 1.5
+              }
+            },
+            {
+              "label": "SimNo 3 \u2013 Stimulate Rin",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 3,
+                "IC50": 20,
+                "EC50": 20,
+                "Emax": 1.5
+              }
+            },
+            {
+              "label": "SimNo 4 \u2013 Stimulate Rout",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 4,
+                "IC50": 20,
+                "EC50": 20,
+                "Emax": 1.5
+              }
+            }
+          ],
+          "species_to_report": [
+            "CentralConc",
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "ylog": false,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_41442bcb4d.png"
+    ],
+    "cost_usd": 0.0985122,
+    "elapsed_s": 79.3,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "IDR-02",
+    "model": "indirect_response",
+    "title": "Pyridostigmine-like inhibition-of-loss example",
+    "prompt": "Model a 5 mg IV dose of a cholinesterase inhibitor in a 70 kg patient using the indirect response model, model variant 2 (inhibition of loss), with IC50=0.05 mcg/mL. Plot drug concentration and response over 10 hours (use days as your time unit, so 10 hours = 0.4167 days).",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 1 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the indirect response model's default parameters to make sure I use the right names and units.\nGot all the details. Now I'll run the simulation:\n- **Dose:** 5 mg \u00f7 70 kg = **0.07143 mg/kg** IV\n- **SimNo = 2** (inhibition of loss: drug inhibits the `kout` degradation term)\n- **IC50 = 0.05 mcg/mL**\n- **t_end = 0.4167 days** (10 hours)\n- Reporting `CentralConc` (drug concentration) and `R2` (the response for model 2)\nHere are the results, plotted in **`sim_957f0d3a08.png`**:\n\n---\n\n### Key Numbers\n\n| Observable | Value | Notes |\n|---|---|---|\n| **CentralConc Cmax** | **1.786 mcg/mL** | At t = 0 (instantaneous IV bolus) |\n| **CentralConc at 10 h** | **1.536 mcg/mL** | Still declining slowly |\n| **CentralConc AUC\u2080\u208b\u2081\u2080\u2095** | **0.690 mcg/mL\u00b7day** | |\n| **R2 at t = 0** | ~1.000 (baseline) | kin/kout = 1.0 at equilibrium |\n| **R2 at 10 h (Cmax)** | **1.402** | Still rising at end of window |\n| **R2 AUC\u2080\u208b\u2081\u2080\u2095** | **0.501 (unitless\u00b7day)** | |\n\n---\n\n### Interpretation\n\n- **Drug (CentralConc):** After an IV bolus of 5 mg (71.4 mcg/kg), the drug concentration peaks immediately at **~1.79 mcg/mL** \u2014 **35\u00d7 above the IC50 of 0.05 mcg/mL** \u2014 and decays slowly to ~1.54 mcg/mL by 10 hours. Because CL = 5 mL/day/kg, the half-life is long relative to the 10-hour window, so most of the dose is still on board.\n\n- **Response R2 (Inhibition of Loss, SimNo = 2):** In this turnover model variant, the drug *inhibits the kout (degradation) term*, so the response biomarker **accumulates above baseline**. Starting at its natural equilibrium of 1.0, R2 climbs to **~1.40 by 10 hours** and is still ascending \u2014 reflecting that with drug concentrations far exceeding IC50, loss of the response is nearly fully suppressed and the response continues to build. A longer simulation window would be needed to see R2 reach its new plateau or return to baseline after drug clearance.",
+    "tool_calls": [
+      {
+        "id": "toolu_01CauVKqCQf5FstHsm7wtRam",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "indirect_response"
+        }
+      },
+      {
+        "id": "toolu_01XTjvX1Xz2JE9iFFNco16yL",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "indirect_response",
+          "runs": [
+            {
+              "label": "5 mg IV (70 kg), SimNo=2, IC50=0.05",
+              "doses": [
+                {
+                  "amount": 0.071429,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt",
+                  "kind": "bolus",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "SimNo": 2,
+                "IC50": 0.05
+              }
+            }
+          ],
+          "t_end": 0.4167,
+          "species_to_report": [
+            "CentralConc",
+            "R2"
+          ],
+          "dt_eval": 0.001,
+          "make_plot": true,
+          "ylog": false
+        }
+      }
+    ],
+    "figures": [
+      "sim_957f0d3a08.png"
+    ],
+    "cost_usd": 0.05149245,
+    "elapsed_s": 40.1,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "IDR-03",
+    "model": "indirect_response",
+    "title": "Dose-response of inhibition potency",
+    "prompt": "For the indirect response model (SimNo=1, inhibition of production), compare 1, 5, and 20 mg/kg IV doses with IC50=10 mcg/mL over 10 days. How does the maximum percent suppression of response change with dose?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 3 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the indirect response model defaults so I have correct parameter names and units before running the simulation.\nGood \u2014 now I have the parameter names. For SimNo=1 the relevant response is **R1** (baseline = kin/kout = 1.0). I'll run all three doses simultaneously, report R1 (the response) and CentralConc (the drug), and use thresholds to bracket the **minimum R1** (= maximum suppression) for each dose.\nHere are the results for SimNo=1 (inhibition of production), IC50=10 mcg/mL, over 10 days. See figure **sim_f898625ab2.png**.\n\n---\n\n## Key Numbers\n\n| Run | PK Cmax (mcg/mL) | Conc at Day 10 (mcg/mL) | R1 at Day 10 | Suppression at Day 10 |\n|---|---|---|---|---|\n| **1 mg/kg** | 25.0 | 5.5 | 0.629 | 37% |\n| **5 mg/kg** | 125.0 | 27.6 | 0.254 | 75% |\n| **20 mg/kg** | 500.0 | 110.5 | 0.078 | 92% |\n\n---\n\n## Maximum Suppression (bracketed by threshold crossings)\n\nThe threshold analysis pinpoints how deep R1 is driven during the simulation (baseline R1 = 1.0, so % suppression = (1 \u2212 R1) \u00d7 100%):\n\n| Run | Goes below 0.5? | Goes below 0.3? | Goes below 0.1? | Max Suppression |\n|---|---|---|---|---|\n| **1 mg/kg** | \u2705 Days 1.49\u20134.35 | \u274c Never | \u274c Never | **50\u201370%** |\n| **5 mg/kg** | \u2705 Day 0.79 \u2192 Day 10 | \u2705 Day 1.50 \u2192 Day 10 | \u274c Never | **70\u201390%** |\n| **20 mg/kg** | \u2705 Day 0.72 \u2192 Day 10 | \u2705 Day 1.27 \u2192 Day 10 | \u2705 Day 2.70 \u2192 Day 10 | **>90%** |\n\n---\n\n## Interpretation\n\nThree dose-dependent dynamics stand out:\n\n1. **Increasing maximum suppression with dose:** The 1 mg/kg dose drives R1 down by ~50\u201370%; 5 mg/kg pushes it to ~70\u201390%; and 20 mg/kg (Cmax = 500 mcg/mL, 50\u00d7 IC50) achieves >90% suppression \u2014 classic saturable inhibition (Emax = 1) where each 5-fold dose increment squeezes proportionally less additional suppression as the curve flattens.\n\n2. **Slow PK \u2192 prolonged suppression:** Drug terminal half-life in this 2-compartment system is ~5\u20136 days, so concentrations remain *above* IC50 at day 10 for all three doses (5.5, 27.6, and 110 mcg/mL vs. IC50 = 10 mcg/mL). This is why R1 has **not recovered to baseline by day 10** for any dose \u2014 suppression is still ongoing.\n\n3. **1 mg/kg shows a transient nadir then recovery** (R1 dips below 0.5 only from day 1.5 to 4.4, then climbs back), while the 5 and 20 mg/kg doses sustain R1 below 0.3 and 0.1, respectively, through the entire 10-day window. Extending the simulation to 21+ days would be needed to see full recovery for the higher doses.",
+    "tool_calls": [
+      {
+        "id": "toolu_01GL3ows2HymLe6TRkyQwh8H",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "indirect_response"
+        }
+      },
+      {
+        "id": "toolu_01YCFXkrkjqSBrDRQBLqMQ2g",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "indirect_response",
+          "runs": [
+            {
+              "label": "1 mg/kg",
+              "doses": [
+                {
+                  "amount": 1,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 1,
+                "IC50": 10,
+                "Emax": 1
+              }
+            },
+            {
+              "label": "5 mg/kg",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 1,
+                "IC50": 10,
+                "Emax": 1
+              }
+            },
+            {
+              "label": "20 mg/kg",
+              "doses": [
+                {
+                  "amount": 20,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 1,
+                "IC50": 10,
+                "Emax": 1
+              }
+            }
+          ],
+          "t_end": 10,
+          "species_to_report": [
+            "CentralConc",
+            "R1"
+          ],
+          "thresholds": [
+            {
+              "species": "R1",
+              "comparator": "below",
+              "value": 0.9
+            },
+            {
+              "species": "R1",
+              "comparator": "below",
+              "value": 0.7
+            },
+            {
+              "species": "R1",
+              "comparator": "below",
+              "value": 0.5
+            },
+            {
+              "species": "R1",
+              "comparator": "below",
+              "value": 0.3
+            },
+            {
+              "species": "R1",
+              "comparator": "below",
+              "value": 0.1
+            }
+          ],
+          "ylog": false,
+          "make_plot": true,
+          "dt_eval": 0.05
+        }
+      }
+    ],
+    "figures": [
+      "sim_f898625ab2.png"
+    ],
+    "cost_usd": 0.19783125000000001,
+    "elapsed_s": 171.1,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "IDR-04",
+    "model": "indirect_response",
+    "title": "Emax/EC50 sensitivity for stimulation model",
+    "prompt": "Using indirect response model variant 3 (stimulation of production) at a fixed 5 mg/kg IV dose, compare Emax=1 vs Emax=4 (EC50=5 mcg/mL both). How much higher does the peak response get with the larger Emax?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me grab the model defaults first to confirm exact parameter names, then run both variants.\nGood \u2014 parameter names confirmed. Now running both variants simultaneously:\nHere are the results (figure: **sim_2d0eb66166.png**), both runs at 5 mg/kg IV, SimNo=3 (stimulation of production), EC50=5 mcg/mL:\n\n| Run | R3 Peak (Cmax) | Tmax | R3 at t=28 d |\n|---|---|---|---|\n| Emax = 1 | **1.90** (unitless) | 4.3 days | 1.68 |\n| Emax = 4 | **4.59** (unitless) | 4.3 days | 3.73 |\n\n**Key takeaways:**\n\n- The **absolute peak rises by +2.70 units** (4.59 vs. 1.90), a **~2.4\u00d7 higher Cmax** in raw terms.\n- Relative to the R3 baseline of 1.0 (kin/kout at steady state), the **above-baseline excursion** goes from **+0.90 \u2192 +3.59 units \u2014 exactly a 4\u00d7 increase**, which matches the 4-fold difference in Emax. This is expected: in a stimulation-of-production IDR model, the maximum possible fold-stimulation of production is (1 + Emax), so the peak effect scales proportionally with Emax when drug concentrations are well above EC50.\n- Tmax is identical at **4.3 days** in both cases \u2014 Emax shifts the magnitude of the peak but not its timing.",
+    "tool_calls": [
+      {
+        "id": "toolu_01QyERY7TPovxCnmQj7AKEeu",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "indirect_response"
+        }
+      },
+      {
+        "id": "toolu_01UsJAWLpK7kXDSKK3HoRDMC",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "indirect_response",
+          "runs": [
+            {
+              "label": "Emax=1",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 3,
+                "Emax": 1,
+                "EC50": 5
+              }
+            },
+            {
+              "label": "Emax=4",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 3,
+                "Emax": 4,
+                "EC50": 5
+              }
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "CentralConc",
+            "R3"
+          ],
+          "ylog": false
+        }
+      }
+    ],
+    "figures": [
+      "sim_2d0eb66166.png"
+    ],
+    "cost_usd": 0.0350819,
+    "elapsed_s": 26.2,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "IDR-05",
+    "model": "indirect_response",
+    "title": "Fast vs slow turnover (kout) comparison",
+    "prompt": "For the indirect response model, compare a fast-turnover response system (kin=2, kout=2) to a slow-turnover one (kin=0.2, kout=0.2) using model variant 2 at a 5 mg/kg IV dose. Which one shows a more delayed, blunted response?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the indirect response model defaults to confirm parameter names, then run both variants simultaneously.\nParameter names confirmed. Now running both variants at once:\nHere are the results for both variants at 5 mg/kg IV using IDR Model 2 (SimNo=2, which stimulates production of the response). See figure **sim_0aee015346.png**.\n\n---\n\n### PK (CentralConc) \u2014 identical for both runs \u2713\nBoth receive the same dose so PK is the same:\n- **Cmax:** 125.0 mcg/mL at t = 0 (IV bolus)\n- **AUC\u2080\u208b\u2082\u2088:** 813.8 mcg/mL\u00b7day\n\n---\n\n### PD Response (R2)\n\n| Scenario | Peak R2 (Cmax) | Time of Peak (Tmax) | R2 at Day 28 | AUC\u2080\u208b\u2082\u2088 |\n|---|---|---|---|---|\n| **Fast turnover** (kin=2, kout=2) | 19.17 | Day 17.5 | 14.88 | 415.2 |\n| **Slow turnover** (kin=0.2, kout=0.2) | 5.55 | >Day 28 (still rising!) | 5.55 | 97.8 |\n\n---\n\n### Answer: The **slow-turnover system** is more delayed AND more blunted\n\nTwo clear signatures explain why:\n\n1. **More blunted peak:** Slow-turnover R2 Cmax is only **5.55**, vs **19.17** for fast-turnover \u2014 a ~3.5\u00d7 lower peak response despite identical drug exposure.\n\n2. **More delayed:** The fast-turnover system peaks at **Day 17.5** and is already declining by Day 28. The slow-turnover system **hasn't even peaked yet at Day 28** (Tmax > 28 days), meaning the response is still accumulating long after the drug begins to clear.\n\nThis is a hallmark of slow-turnover (small kin, kout) systems: the natural production and elimination rates are so low that the response variable simply cannot move quickly, no matter how much the drug drives it. The fast-turnover system tracks the drug concentration more faithfully \u2014 rising and falling more rapidly \u2014 while the slow-turnover system acts like a heavy flywheel that barely gets moving, and takes much longer to respond.",
+    "tool_calls": [
+      {
+        "id": "toolu_01WZr2UpD7w6L8BqcD1mzEqn",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "indirect_response"
+        }
+      },
+      {
+        "id": "toolu_017ZnQ8N8jADhekMFKtYwApY",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "indirect_response",
+          "runs": [
+            {
+              "label": "Fast turnover (kin=2, kout=2)",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 2,
+                "kin": 2,
+                "kout": 2
+              }
+            },
+            {
+              "label": "Slow turnover (kin=0.2, kout=0.2)",
+              "doses": [
+                {
+                  "amount": 5,
+                  "amount_units": "mg/kg",
+                  "species": "CentralAmt"
+                }
+              ],
+              "params": {
+                "SimNo": 2,
+                "kin": 0.2,
+                "kout": 0.2
+              }
+            }
+          ],
+          "t_end": 28,
+          "species_to_report": [
+            "CentralConc",
+            "R2"
+          ],
+          "ylog": false,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_0aee015346.png"
+    ],
+    "cost_usd": 0.06918565,
+    "elapsed_s": 64.3,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "PBPK-01",
+    "model": "minpbpk",
+    "title": "Dose escalation, nonlinear plasma PK",
+    "prompt": "Using #minpbpk, simulate IV doses of 2.6, 130, and 1300 nmol over 28 days (672 hours). Plot plasma concentration on a log scale. Does the lowest dose clear disproportionately fast, consistent with target-mediated clearance?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 3 run(s) total, 1 figure(s)",
+    "response_text": "Here are the results from **sim_fed377c051.png** \u2014 three IV dose levels of the minimal PBPK + tissue TMDD model simulated over 672 h.\n\n---\n\n**Summary (ConcCentral, plasma concentration):**\n\n| Dose | Cmax (mcg/L) | AUC\u2080\u208b\u2086\u2087\u2082 (mcg\u00b7h/L) | Dose-normalized AUC | C at 672 h |\n|------|-------------|---------------------|---------------------|------------|\n| 2.6 nmol | 150 | 171 | **65.8** | ~5 \u00d7 10\u207b\u2075 (essentially zero) |\n| 130 nmol | 7,500 | 143,704 | **1,105** | 0.052 |\n| 1,300 nmol | 75,000 | 2,459,173 | **1,892** | 1.73 |\n\n---\n\n**Yes \u2014 disproportionately fast clearance at the lowest dose is unmistakable, and it's a textbook TMDD signature:**\n\n- **Dose-normalized AUC** jumps ~17\u00d7 going from 2.6 \u2192 130 nmol (a 50\u00d7 dose increase), and another ~1.7\u00d7 from 130 \u2192 1,300 nmol. If clearance were purely linear, all three values would be identical.\n- At **2.6 nmol**, the drug is essentially fully eliminated by day 28 (C\u2086\u2087\u2082 \u2248 5 \u00d7 10\u207b\u2075), whereas at **1,300 nmol** a substantial fraction remains (~1.73 mcg/L).\n- The **Cmax is perfectly dose-proportional** (all three normalize to the same value, 57.7 per nmol) \u2014 confirming the nonlinearity is entirely in clearance, not distribution volume.\n\n**Mechanistic interpretation:** At 2.6 nmol the dose is sub-saturating for the tissue targets (tight and leaky compartment TMDD). The saturable target-mediated route dominates clearance, burning through drug quickly. At 1,300 nmol, targets are overwhelmed and the slower, linear (non-specific) clearance pathway takes over \u2014 AUC scales much closer to linearly with dose. This is the classic \"concave upward\" dose-exposure nonlinearity driven by TMDD.",
+    "tool_calls": [
+      {
+        "id": "toolu_01EAiNLr86pAXxZ1pFWjYyoR",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "runs": [
+            {
+              "label": "2.6 nmol",
+              "doses": [
+                {
+                  "amount": 2.6,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral"
+                }
+              ]
+            },
+            {
+              "label": "130 nmol",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral"
+                }
+              ]
+            },
+            {
+              "label": "1300 nmol",
+              "doses": [
+                {
+                  "amount": 1300,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral"
+                }
+              ]
+            }
+          ],
+          "t_end": 672,
+          "dt_eval": 1,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "ylog": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_fed377c051.png"
+    ],
+    "cost_usd": 0.0372515,
+    "elapsed_s": 32.7,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "PBPK-02",
+    "model": "minpbpk",
+    "title": "Tissue target expression comparison",
+    "prompt": "In the minPBPK model at a fixed 130 nmol IV dose, compare low tight-tissue target synthesis (ksyn_tight=0) to high tight-tissue target synthesis (ksyn_tight=0.05 nM/hour, with TargetTight starting at 5 nM instead of 0). How does tissue antibody concentration differ?",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first check the minPBPK model defaults to confirm exact parameter names and units before running the comparison.\nGood \u2014 I have everything I need. Key confirmed details:\n- `ksyn_tight` defaults to `0.0 nM/hour`, `TightTarget0` (initial TargetTight) defaults to `0.0 nM`\n- Time units are **hours**; dose is **absolute mcg** (130 nmol \u00d7 MWab 150 mcg/nmol = 19,500 mcg, handled automatically via `amount_units: \"nmol\"`)\n\nRunning the two-scenario comparison now:\nHere are the results from `sim_7f81a2e36c.png`. The contrast is striking \u2014 the tight-tissue target dramatically reshapes local antibody PK.\n\n---\n\n## Key Numbers: Tight-Tissue Antibody Concentration (ConcTight)\n\n| Metric | Low ksyn_tight (=0, T\u2080=0 nM) | High ksyn_tight (=0.05, T\u2080=5 nM) | Ratio |\n|---|---|---|---|\n| **Cmax** | 30.5 mcg/L @ t=60 h | 12.5 mcg/L @ t=15 h | **2.4\u00d7 lower** |\n| **Tmax** | 60 h | 15 h | peaks 45 h earlier |\n| **Terminal (t=672 h)** | 3.04 mcg/L | ~0.000003 mcg/L | **~1,000,000\u00d7 lower** |\n| **AUC\u2080\u208b\u2086\u2087\u2082** | 9,077 mcg\u00b7h/L | 397 mcg\u00b7h/L | **~23\u00d7 lower** |\n\n## Other Compartments\n\n- **ConcCentral (plasma):** Nearly identical across both scenarios \u2014 Cmax 7,500 mcg/L in both; AUC ~143,700 vs ~143,270 (<0.3% difference). The tight-tissue sink barely affects systemic PK.\n- **ConcLeaky:** Also essentially identical (~476 mcg/L Cmax, ~56,000 mcg\u00b7h/L AUC in both), as expected since ksyn_leaky=0 in both runs.\n- **TargetTight (high scenario):** Recovers to ~5.0 nM steady state (= ksyn_tight/kdeg_tight = 0.05/0.01) by t=672 h, confirming sustained target regeneration.\n- **ComplexTight (high scenario):** Peaks transiently at 0.113 nM at t=42 h, then collapses \u2014 the antibody that entered was bound and internalized (kint=0.03/h), eliminating it from the compartment.\n\n---\n\n## Mechanistic Interpretation\n\nThe tight tissue has an extremely high vascular reflection coefficient (`sig_tight = 0.945`), so antibody penetration is already highly restricted by convection. When you add a **sustained target pool** (ksyn_tight=0.05, T\u2080=5 nM \u2192 SS target \u2248 5 nM \u226b KD=0.01 nM), the small fraction of antibody that does enter is immediately sequestered by high-affinity binding and then internalized. This **TMDD sink effect** collapses the free ConcTight by >6 orders of magnitude at terminal time and cuts AUC ~23-fold \u2014 without meaningfully altering plasma or leaky-tissue exposure. This is a classic \"peripheral antigen sink\" scenario where tissue-level TMDD is nearly invisible systemically but profoundly local in impact.",
+    "tool_calls": [
+      {
+        "id": "toolu_01SNVAJkhsm9kcudi9Uaheti",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "minpbpk"
+        }
+      },
+      {
+        "id": "toolu_01Prefpq5hZJuWhNerykV9da",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "t_end": 672,
+          "dt_eval": 1,
+          "runs": [
+            {
+              "label": "Low ksyn_tight (ksyn_tight=0, TightTarget0=0 nM)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "ksyn_tight": 0,
+                "TightTarget0": 0
+              }
+            },
+            {
+              "label": "High ksyn_tight (ksyn_tight=0.05, TightTarget0=5 nM)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "ksyn_tight": 0.05,
+                "TightTarget0": 5
+              }
+            }
+          ],
+          "species_to_report": [
+            "ConcCentral",
+            "ConcTight",
+            "ConcLeaky",
+            "TargetTight",
+            "ComplexTight"
+          ],
+          "ylog": true,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_7f81a2e36c.png"
+    ],
+    "cost_usd": 0.0688526,
+    "elapsed_s": 59.6,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "PBPK-03",
+    "model": "minpbpk",
+    "title": "Affinity (KD) comparison",
+    "prompt": "For the minPBPK model at 130 nmol IV, compare KD=0.01 nM (high affinity, the default) to KD=1 nM (lower affinity). Plot plasma concentration over 28 days and explain which one clears faster and why.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me grab the model defaults first to confirm parameter names and units, then run both simulations.\nGood. Time unit is hours (CLp is L/hour), so 28 days = 672 hours. Now running both variants:\nHere are the results for **sim_7b980f36f4.png**.\n\n---\n\n## Key Numbers (130 nmol IV, over 672 hours / 28 days)\n\n| Metric | KD = 0.01 nM (high affinity) | KD = 1 nM (lower affinity) |\n|---|---|---|\n| **Cmax (ConcCentral)** | 7,500 mcg/L | 7,500 mcg/L |\n| **Terminal conc. at day 28** | **0.052 mcg/L** | **0.300 mcg/L** |\n| **AUC\u2080\u208b\u2082\u2088d** | 143,704 mcg\u00b7h/L | 157,274 mcg\u00b7h/L |\n| **ComplexCentral AUC** | 804 nM\u00b7h | 722 nM\u00b7h |\n\nBoth runs share the same Cmax (same IV dose, same plasma volume), but diverge significantly in terminal concentration and AUC.\n\n---\n\n## Which Clears Faster, and Why?\n\n**The high-affinity drug (KD = 0.01 nM) clears faster** \u2014 its terminal plasma concentration at day 28 is ~6\u00d7 lower (0.052 vs. 0.300 mcg/L) and its AUC is ~9% smaller.\n\nThis is the classic **TMDD sink effect**:\n\n1. **Tighter binding \u2192 more complex formed.** With KD = 0.01 nM, the antibody binds the central target much more avidly, driving higher drug\u2013target complex levels (ComplexCentral AUC: 804 vs. 722 nM\u00b7h).\n2. **Complex is internalized and degraded.** The complex is consumed at rate `kint = 0.03 /hr`. This receptor-mediated internalization acts as a **second elimination pathway** on top of plasma clearance (CLp = 0.07 L/hr).\n3. **Lower affinity = less sink.** At KD = 1 nM (100\u00d7 weaker), less complex forms, the TMDD-mediated pathway contributes less, and drug elimination relies more on the slower plasma clearance alone \u2014 so the drug lingers longer.\n\nIn short, **high target affinity is a double-edged sword in TMDD**: it improves pharmacological potency but also accelerates drug loss through target-mediated internalization. This is why antibody engineers sometimes deliberately tune affinity to avoid over-rapid TMDD clearance.",
+    "tool_calls": [
+      {
+        "id": "toolu_01UXGR6biu26aBm5STwcknDD",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "minpbpk"
+        }
+      },
+      {
+        "id": "toolu_01KYQgGNvTZ7wUa3sWLBogK4",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "t_end": 672,
+          "dt_eval": 1,
+          "runs": [
+            {
+              "label": "KD = 0.01 nM (high affinity, default)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral"
+                }
+              ],
+              "params": {
+                "KD": 0.01
+              }
+            },
+            {
+              "label": "KD = 1 nM (lower affinity)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral"
+                }
+              ],
+              "params": {
+                "KD": 1
+              }
+            }
+          ],
+          "species_to_report": [
+            "ConcCentral",
+            "ComplexCentral"
+          ],
+          "ylog": true,
+          "make_plot": true
+        }
+      }
+    ],
+    "figures": [
+      "sim_7b980f36f4.png"
+    ],
+    "cost_usd": 0.06340205,
+    "elapsed_s": 55.3,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "PBPK-04",
+    "model": "minpbpk",
+    "title": "Repeated dosing, trough tracking",
+    "prompt": "Simulate the minPBPK model with 130 nmol IV dosed once weekly for 4 doses (672 hours total). Plot plasma concentration and tell me the trough (pre-dose) concentration just before each subsequent dose.",
+    "verdict": "PASS",
+    "verdict_reason": "4 simulate call(s), 4 run(s) total, 1 figure(s)",
+    "response_text": "I'll kick off the full profile simulation and three trough-specific runs (ending just before each subsequent dose) all at once \u2014 the trough runs' terminal values give me the pre-dose concentrations exactly.\nHere are the results for **130 nmol IV Q1W \u00d74 (minPBPK model)**. See the plot in **`sim_7bcd88ee36.png`**.\n\n---\n\n### Pre-dose Trough Concentrations (ConcCentral, mcg/L)\n\n| Event | Time (h) | ConcCentral Trough |\n|---|---|---|\n| Before Dose 2 | ~168 h | **14.1 mcg/L** |\n| Before Dose 3 | ~336 h | **28.0 mcg/L** |\n| Before Dose 4 | ~504 h | **34.5 mcg/L** |\n\n*(Each terminal value is read at t \u2248 167.9, 335.9, and 503.9 h \u2014 i.e., the instant before the next bolus.)*\n\n---\n\n### Overall Profile Summary\n\n| Metric | Value |\n|---|---|\n| Cmax (peak, after dose 4) | **7,534 mcg/L** at t = 504 h |\n| Final concentration (t = 672 h) | **37.0 mcg/L** |\n| AUC\u2080\u208b\u2086\u2087\u2082 | **707,896 mcg\u00b7h/L** |\n\n---\n\n### Interpretation\n\nThe troughs rise substantially with each dose (14 \u2192 28 \u2192 35 mcg/L), but the rate of increase is slowing \u2014 trough accumulation is ~2\u00d7 from dose 2\u21923, but only ~1.2\u00d7 from dose 3\u21924. This indicates the system is approaching pseudo-steady-state by week 4, with the final trough (~37 mcg/L at t = 672 h) very close to the pre-dose 4 level (~35 mcg/L), consistent with near-plateau accumulation by the 4th dosing interval.",
+    "tool_calls": [
+      {
+        "id": "toolu_01D3Sb8kCVAmuAvksxTHbP1f",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "runs": [
+            {
+              "label": "130 nmol Q1W x4",
+              "doses": [
+                {
+                  "species": "AmtCentral",
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "time": 0,
+                  "n": 4,
+                  "interval": 168
+                }
+              ]
+            }
+          ],
+          "t_end": 672,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "dt_eval": 1,
+          "ylog": true
+        }
+      },
+      {
+        "id": "toolu_01YJghZk9ZtC8FTi5no9wNTx",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "runs": [
+            {
+              "label": "Trough before dose 2",
+              "doses": [
+                {
+                  "species": "AmtCentral",
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "time": 0,
+                  "n": 1
+                }
+              ]
+            }
+          ],
+          "t_end": 167.9,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "dt_eval": 1,
+          "make_plot": false
+        }
+      },
+      {
+        "id": "toolu_01MKNEFjWBMzdapKCWXykoR2",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "runs": [
+            {
+              "label": "Trough before dose 3",
+              "doses": [
+                {
+                  "species": "AmtCentral",
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "time": 0,
+                  "n": 2,
+                  "interval": 168
+                }
+              ]
+            }
+          ],
+          "t_end": 335.9,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "dt_eval": 1,
+          "make_plot": false
+        }
+      },
+      {
+        "id": "toolu_01BizYPpqFW9eMCt1VnhyRnG",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "runs": [
+            {
+              "label": "Trough before dose 4",
+              "doses": [
+                {
+                  "species": "AmtCentral",
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "time": 0,
+                  "n": 3,
+                  "interval": 168
+                }
+              ]
+            }
+          ],
+          "t_end": 503.9,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "dt_eval": 1,
+          "make_plot": false
+        }
+      }
+    ],
+    "figures": [
+      "sim_7bcd88ee36.png"
+    ],
+    "cost_usd": 0.12396329999999998,
+    "elapsed_s": 99.9,
+    "is_error": false,
+    "raw_error": null
+  },
+  {
+    "id": "PBPK-05",
+    "model": "minpbpk",
+    "title": "Species/allometric-style clearance comparison",
+    "prompt": "Using the minPBPK model, give an illustrative comparison of a small-animal-like scenario (scale CLp and plasma volume down for a ~3 kg body size) versus the default human-like parameterization, both dosed at 130 nmol IV. Plot plasma concentration for both and note this is an illustrative scaling, not validated species data.",
+    "verdict": "PASS",
+    "verdict_reason": "1 simulate call(s), 2 run(s) total, 1 figure(s)",
+    "response_text": "Let me first pull the minPBPK defaults so I know the exact parameter names and units before scaling.\nNow I have everything I need. I'll apply standard allometric scaling (body weight ~70 kg \u2192 ~3 kg, ratio \u2248 0.0429): **volumes scale as BW\u00b9\u00b7\u2070**, **clearance and flows scale as BW\u2070\u00b7\u2077\u2075** (factor \u2248 0.094). Molecular rate constants (kon, KD, kdeg, kint, ksyn) are body-size\u2013independent and left unchanged.\nHere are the key results from **sim_9bf42628ed.png** \u2014 both runs used 130 nmol IV (absolute, not per-kg), simulated over 672 hours (28 days).\n\n---\n\n### Allometric scaling applied (BW 70 kg \u2192 3 kg, ratio = 0.0429)\n\n| Parameter | Human-like (default) | Small-animal-like (~3 kg) | Exponent |\n|---|---|---|---|\n| `CLp` | 0.070 L/h | 0.00659 L/h | BW^0.75 |\n| `Vplasma` | 2.600 L | 0.1114 L | BW^1.0 |\n| `Vleaky` | 4.368 L | 0.1872 L | BW^1.0 |\n| `Vtight` | 8.112 L | 0.3477 L | BW^1.0 |\n| `Vlymph` | 5.200 L | 0.2229 L | BW^1.0 |\n| `L / L_leaky / L_tight` | 0.121 / 0.081 / 0.040 L/h | 0.01139 / 0.00763 / 0.00377 L/h | BW^0.75 |\n| `kon, KD, kdeg, kint, ksyn` | *unchanged* | *unchanged* | \u2014 |\n\n---\n\n### Simulation summary (ConcCentral, mcg/L)\n\n| Run | C\u2080 / Cmax | Terminal conc. (672 h) | AUC\u2080\u208b\u2086\u2087\u2082 (mcg\u00b7h/L) |\n|---|---|---|---|\n| Human-like (~70 kg) | **7,500 mcg/L** | 0.052 mcg/L | 143,700 |\n| Small-animal-like (~3 kg) | **175,000 mcg/L** | 0.27 mcg/L | 2,847,700 |\n\n---\n\n### Interpretation\n\nThe **~23\u00d7 higher Cmax** in the small-animal scenario is purely geometric \u2014 the same absolute 130 nmol dose distributes into ~23\u00d7 less plasma volume (0.11 L vs. 2.6 L). Because volumes scale linearly (BW\u00b9\u00b7\u2070) while clearance scales more slowly (BW\u2070\u00b7\u2077\u2075), the small-animal's apparent elimination rate constant (`CLp/Vplasma` \u2248 0.059 h\u207b\u00b9 vs. 0.027 h\u207b\u00b9) is about 2\u00d7 faster \u2014 producing steeper terminal decay \u2014 yet the AUC remains ~20\u00d7 higher throughout due to the compressed distribution space.\n\n---\n\n> \u26a0\ufe0f **Illustrative scaling only.** These small-animal parameters are derived from simple allometric rules applied to the published human-like defaults. They are **not validated species-specific data** and should not be used in place of fitted PK parameters from actual animal studies.",
+    "tool_calls": [
+      {
+        "id": "toolu_017yMqbPnRiZwYbNjWAFB8Vk",
+        "tool": "mcp__pkpd__get_model_defaults",
+        "input": {
+          "model": "minpbpk"
+        }
+      },
+      {
+        "id": "toolu_019wAv3jqvjMASpSNKUk5ftw",
+        "tool": "mcp__pkpd__simulate",
+        "input": {
+          "model": "minpbpk",
+          "t_end": 672,
+          "dt_eval": 1,
+          "species_to_report": [
+            "ConcCentral"
+          ],
+          "ylog": true,
+          "runs": [
+            {
+              "label": "Human-like (~70 kg, default)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral",
+                  "time": 0
+                }
+              ]
+            },
+            {
+              "label": "Small-animal-like (~3 kg, allometric)",
+              "doses": [
+                {
+                  "amount": 130,
+                  "amount_units": "nmol",
+                  "species": "AmtCentral",
+                  "time": 0
+                }
+              ],
+              "params": {
+                "CLp": 0.00659,
+                "Vplasma": 0.1114,
+                "Vleaky": 0.1872,
+                "Vtight": 0.3477,
+                "Vlymph": 0.2229,
+                "L": 0.01139,
+                "L_leaky": 0.007627,
+                "L_tight": 0.003766
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "figures": [
+      "sim_9bf42628ed.png"
+    ],
+    "cost_usd": 0.08948345,
+    "elapsed_s": 71.1,
+    "is_error": false,
+    "raw_error": null
+  }
+]
