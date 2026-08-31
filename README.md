@@ -1,5 +1,12 @@
 # PK/PD Mechanistic Model Library
 
+![Dashboard demo: picking a model with #, running a live simulation, and getting back a rendered figure](docs/demo.gif)
+
+*Live run against the actual dashboard (not a mockup) -- typing `#tmdd` to pick
+a model, describing a dosing regimen in plain English, and getting back a
+real simulated figure plus a written interpretation from the agent, backed
+by the model library below.*
+
 A small, agent-friendly library of four mechanistic PK/PD models,
 transcribed byte-for-byte from the SimBiology models published in:
 
